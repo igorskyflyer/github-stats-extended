@@ -27,7 +27,7 @@ const fetcher = createGraphQLFetcher(TopLanguagesDocument, "token");
  * @returns Top languages data.
  */
 const fetchTopLanguages = async (
-  username: string,
+  username: string | undefined,
   exclude_repo: Array<string> = [],
   size_weight = 1,
   count_weight = 0,
@@ -39,34 +39,46 @@ const fetchTopLanguages = async (
   }
   const affiliations = parseOwnerAffiliations(ownerAffiliations);
 
-  const res = await retryer(
-    fetcher,
-    {
-      login: username,
-      ownerAffiliations: affiliations,
-    },
-    pat,
-  );
+  let hasNextPage = true;
+  let endCursor: string | null = null;
+  const allNodes: Array<TopLanguagesRepositoryFragment | null> = [];
 
-  if (res.data.errors) {
-    logger.error(res.data.errors);
-    const firstError = res.data.errors[0];
-    if (firstError?.type === "NOT_FOUND") {
-      throw new CustomError(
-        firstError.message || "Could not fetch user.",
-        CustomError.USER_NOT_FOUND,
-      );
-    }
-    if (firstError?.message) {
-      throw new CustomError(
-        wrapTextMultiline(firstError.message, 525, 12)[0] ?? "",
-        res.statusText,
-      );
-    }
-    throw new CustomError(
-      "Something went wrong while trying to retrieve the language data using the GraphQL API.",
-      CustomError.GRAPHQL_ERROR,
+  while (hasNextPage) {
+    const res = await retryer(
+      fetcher,
+      {
+        login: username,
+        ownerAffiliations: affiliations,
+        after: endCursor,
+      },
+      pat,
     );
+
+    if (res.data.errors) {
+      logger.error(res.data.errors);
+      const firstError = res.data.errors[0];
+      if (firstError?.type === "NOT_FOUND") {
+        throw new CustomError(
+          firstError.message || "Could not fetch user.",
+          CustomError.USER_NOT_FOUND,
+        );
+      }
+      if (firstError?.message) {
+        throw new CustomError(
+          wrapTextMultiline(firstError.message, 525, 12)[0] ?? "",
+          res.statusText,
+        );
+      }
+      throw new CustomError(
+        "Something went wrong while trying to retrieve the language data using the GraphQL API.",
+        CustomError.GRAPHQL_ERROR,
+      );
+    }
+
+    const repos = res.data.data.user?.repositories;
+    allNodes.push(...(repos?.nodes ?? []));
+    hasNextPage = repos?.pageInfo?.hasNextPage ?? false;
+    endCursor = repos?.pageInfo?.endCursor ?? null;
   }
 
   const repoToHide: Record<string, boolean> = {};
@@ -81,7 +93,7 @@ const fetchTopLanguages = async (
   });
 
   // filter out repositories to be hidden
-  const repoNodes = (res.data.data.user?.repositories.nodes ?? []).filter(
+  const repoNodes = allNodes.filter(
     (node): node is TopLanguagesRepositoryFragment =>
       !!node && !repoToHide[node.name],
   );
