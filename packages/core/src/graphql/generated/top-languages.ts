@@ -1,10 +1,10 @@
 // Generated file — see .github/CONTRIBUTING.md
 
-/** Internal type. DO NOT USE DIRECTLY. */
-type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 import type * as Types from "./common.js";
 
 import { graphqlDocument } from "../graphqlDocument.js";
+/** Internal type. DO NOT USE DIRECTLY. */
+type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 export type TopLanguageFragment = {
   size: number;
   node: { color: string | null; name: string };
@@ -23,10 +23,12 @@ export type TopLanguagesRepositoryFragment = {
 export type TopLanguagesQueryVariables = Exact<{
   login: string;
   ownerAffiliations?:
+
     | Array<Types.RepositoryAffiliation | null | undefined>
     | Types.RepositoryAffiliation
     | null
     | undefined;
+  after?: string | null | undefined;
 }>;
 
 export type TopLanguagesQuery = {
@@ -41,6 +43,10 @@ export type TopLanguagesQuery = {
           } | null> | null;
         } | null;
       } | null> | null;
+      pageInfo: {
+        hasNextPage: boolean;
+        endCursor: string | null;
+      };
     };
   } | null;
 };
@@ -49,11 +55,15 @@ export const TopLanguagesDocument = graphqlDocument<
   TopLanguagesQuery,
   TopLanguagesQueryVariables
 >(`
-query topLanguages($login: String!, $ownerAffiliations: [RepositoryAffiliation]) {
+query topLanguages($login: String!, $ownerAffiliations: [RepositoryAffiliation], $after: String) {
   user(login: $login) {
-    repositories(ownerAffiliations: $ownerAffiliations, isFork: false, first: 100) {
+    repositories(ownerAffiliations: $ownerAffiliations, isFork: false, first: 100, after: $after) {
       nodes {
         ...TopLanguagesRepository
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
       }
     }
   }
