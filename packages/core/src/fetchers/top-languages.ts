@@ -39,7 +39,7 @@ const fetchTopLanguages = async (
   }
   const affiliations = parseOwnerAffiliations(ownerAffiliations);
 
-    let hasNextPage = true;
+  let hasNextPage = true;
   let endCursor: string | null = null;
   const allNodes: Array<TopLanguagesRepositoryFragment | null> = [];
   const seenRepos = new Set<string>();
@@ -76,12 +76,13 @@ const fetchTopLanguages = async (
       );
     }
 
-    const user = res.data.data.user;
-    const repos = user?.repositories;
+    const data = res.data.data;
+    const repos = data.user?.repositories;
     allNodes.push(...(repos?.nodes ?? []));
 
     if (!endCursor) {
-      for (const org of user?.organizations?.nodes ?? []) {
+      const orgs = [data.org1, data.org2, data.org3, data.org4];
+      for (const org of orgs) {
         allNodes.push(...(org?.repositories?.nodes ?? []));
       }
     }
@@ -102,14 +103,18 @@ const fetchTopLanguages = async (
 
   const repoNodes = allNodes.filter(
     (node): node is TopLanguagesRepositoryFragment => {
-      if (!node || repoToHide[node.name] || seenRepos.has(node.name)) {
+      if (
+        !node ||
+        repoToHide[node.name] ||
+        repoToHide[node.nameWithOwner] ||
+        seenRepos.has(node.nameWithOwner)
+      ) {
         return false;
       }
-      seenRepos.add(node.name);
+      seenRepos.add(node.nameWithOwner);
       return true;
     },
   );
-
 
   // flatten edges across repos. Order matters: `concat(acc)` prepends, and the
   // shared repoCount below depends on visitation order.
