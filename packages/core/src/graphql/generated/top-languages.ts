@@ -12,6 +12,7 @@ export type TopLanguageFragment = {
 
 export type TopLanguagesRepositoryFragment = {
   name: string;
+  nameWithOwner: string;
   languages: {
     edges: Array<{
       size: number;
@@ -31,6 +32,12 @@ export type TopLanguagesQueryVariables = Exact<{
   after?: string | null | undefined;
 }>;
 
+type OrgReposNode = {
+  repositories: {
+    nodes: Array<TopLanguagesRepositoryFragment | null> | null;
+  };
+} | null;
+
 export type TopLanguagesQuery = {
   user: {
     repositories: {
@@ -40,14 +47,11 @@ export type TopLanguagesQuery = {
         endCursor: string | null;
       };
     };
-    organizations: {
-      nodes: Array<{
-        repositories: {
-          nodes: Array<TopLanguagesRepositoryFragment | null> | null;
-        };
-      } | null> | null;
-    };
   } | null;
+  org1?: OrgReposNode;
+  org2?: OrgReposNode;
+  org3?: OrgReposNode;
+  org4?: OrgReposNode;
 };
 
 export const TopLanguagesDocument = graphqlDocument<
@@ -65,19 +69,39 @@ query topLanguages($login: String!, $ownerAffiliations: [RepositoryAffiliation],
         endCursor
       }
     }
-    organizations(first: 20) {
+  }
+  org1: organization(login: "aria-toolkit") {
+    repositories(isFork: false, first: 100) {
       nodes {
-        repositories(isFork: false, first: 100) {
-          nodes {
-            ...TopLanguagesRepository
-          }
-        }
+        ...TopLanguagesRepository
+      }
+    }
+  }
+  org2: organization(login: "adbt-lang") {
+    repositories(isFork: false, first: 100) {
+      nodes {
+        ...TopLanguagesRepository
+      }
+    }
+  }
+  org3: organization(login: "the-advoid") {
+    repositories(isFork: false, first: 100) {
+      nodes {
+        ...TopLanguagesRepository
+      }
+    }
+  }
+  org4: organization(login: "find-again") {
+    repositories(isFork: false, first: 100) {
+      nodes {
+        ...TopLanguagesRepository
       }
     }
   }
 }
 fragment TopLanguagesRepository on Repository {
   name
+  nameWithOwner
   languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
     edges {
       ...TopLanguage
