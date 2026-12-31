@@ -34,19 +34,18 @@ export type TopLanguagesQueryVariables = Exact<{
 export type TopLanguagesQuery = {
   user: {
     repositories: {
-      nodes: Array<{
-        name: string;
-        languages: {
-          edges: Array<{
-            size: number;
-            node: { color: string | null; name: string };
-          } | null> | null;
-        } | null;
-      } | null> | null;
+      nodes: Array<TopLanguagesRepositoryFragment | null> | null;
       pageInfo: {
         hasNextPage: boolean;
         endCursor: string | null;
       };
+    };
+    organizations: {
+      nodes: Array<{
+        repositories: {
+          nodes: Array<TopLanguagesRepositoryFragment | null> | null;
+        };
+      } | null> | null;
     };
   } | null;
 };
@@ -64,6 +63,15 @@ query topLanguages($login: String!, $ownerAffiliations: [RepositoryAffiliation],
       pageInfo {
         hasNextPage
         endCursor
+      }
+    }
+    organizations(first: 20) {
+      nodes {
+        repositories(isFork: false, first: 100) {
+          nodes {
+            ...TopLanguagesRepository
+          }
+        }
       }
     }
   }
