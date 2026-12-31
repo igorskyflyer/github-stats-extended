@@ -5,20 +5,32 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 import type * as Types from "./common.js";
 
 import { graphqlDocument } from "../graphqlDocument.js";
-export type RepoNodeFragment = { name: string; stargazerCount: number };
+export type RepoNodeFragment = {
+  name: string;
+  nameWithOwner: string;
+  stargazerCount: number;
+};
 
 export type RepoStarsFragment = {
   repositories: {
     totalCount: number;
-    nodes: Array<{ name: string; stargazerCount: number } | null> | null;
+    nodes: Array<RepoNodeFragment | null> | null;
     pageInfo: { hasNextPage: boolean; endCursor: string | null };
   };
 };
+
+type OrgStarsNode = {
+  repositories: {
+    totalCount: number;
+    nodes: Array<RepoNodeFragment | null> | null;
+  };
+} | null;
 
 export type UserReposQueryVariables = Exact<{
   login: string;
   after?: string | null | undefined;
   ownerAffiliations?:
+
     | Array<Types.RepositoryAffiliation | null | undefined>
     | Types.RepositoryAffiliation
     | null
@@ -29,7 +41,7 @@ export type UserReposQuery = {
   user: {
     repositories: {
       totalCount: number;
-      nodes: Array<{ name: string; stargazerCount: number } | null> | null;
+      nodes: Array<RepoNodeFragment | null> | null;
       pageInfo: { hasNextPage: boolean; endCursor: string | null };
     };
   } | null;
@@ -43,6 +55,7 @@ export type UserInfoQueryVariables = Exact<{
   includeDiscussionsAnswers: boolean;
   startTime?: string | null | undefined;
   ownerAffiliations?:
+
     | Array<Types.RepositoryAffiliation | null | undefined>
     | Types.RepositoryAffiliation
     | null
@@ -67,10 +80,14 @@ export type UserInfoQuery = {
     contributionsCollection: { contributionYears: Array<number> };
     repositories: {
       totalCount: number;
-      nodes: Array<{ name: string; stargazerCount: number } | null> | null;
+      nodes: Array<RepoNodeFragment | null> | null;
       pageInfo: { hasNextPage: boolean; endCursor: string | null };
     };
   } | null;
+  org1?: OrgStarsNode;
+  org2?: OrgStarsNode;
+  org3?: OrgStarsNode;
+  org4?: OrgStarsNode;
 };
 
 export type YearContributionsFragment = {
@@ -120,6 +137,7 @@ fragment RepoStars on User {
 }
 fragment RepoNode on Repository {
   name
+  nameWithOwner
   stargazerCount
 }`);
 
@@ -170,6 +188,38 @@ query userInfo($login: String!, $after: String, $includeMergedPullRequests: Bool
     }
     ...RepoStars
   }
+  org1: organization(login: "aria-toolkit") {
+    repositories(first: 100, orderBy: {direction: DESC, field: STARGAZERS}) {
+      totalCount
+      nodes {
+        ...RepoNode
+      }
+    }
+  }
+  org2: organization(login: "adbt-lang") {
+    repositories(first: 100, orderBy: {direction: DESC, field: STARGAZERS}) {
+      totalCount
+      nodes {
+        ...RepoNode
+      }
+    }
+  }
+  org3: organization(login: "the-advoid") {
+    repositories(first: 100, orderBy: {direction: DESC, field: STARGAZERS}) {
+      totalCount
+      nodes {
+        ...RepoNode
+      }
+    }
+  }
+  org4: organization(login: "find-again") {
+    repositories(first: 100, orderBy: {direction: DESC, field: STARGAZERS}) {
+      totalCount
+      nodes {
+        ...RepoNode
+      }
+    }
+  }
 }
 fragment RepoStars on User {
   repositories(
@@ -190,5 +240,6 @@ fragment RepoStars on User {
 }
 fragment RepoNode on Repository {
   name
+  nameWithOwner
   stargazerCount
 }`);
