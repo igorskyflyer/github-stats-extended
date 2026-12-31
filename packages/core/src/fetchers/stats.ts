@@ -748,9 +748,35 @@ const fetchStats = async (
   ];
   const repoToHide = new Set(allExcludedRepos);
 
-  stats.totalStars = (user.repositories.nodes ?? [])
-    .filter((data) => !!data && !repoToHide.has(data.name))
-    .reduce((prev, curr) => prev + (curr?.stargazerCount ?? 0), 0);
+  const data = res.data.data;
+  const orgs = [data.org1, data.org2, data.org3, data.org4];
+  const allStarRepos: Array<RepoNodeFragment | null> = [
+    ...(user.repositories.nodes ?? []),
+  ];
+  let orgRepoCount = 0;
+
+  for (const org of orgs) {
+    if (org) {
+      allStarRepos.push(...(org.repositories.nodes ?? []));
+      orgRepoCount += org.repositories.totalCount;
+    }
+  }
+
+  const seenStarRepos = new Set<string>();
+  stats.totalStars = allStarRepos
+    .filter((repo): repo is RepoNodeFragment => {
+      if (
+        !repo ||
+        repoToHide.has(repo.name) ||
+        repoToHide.has(repo.nameWithOwner) ||
+        seenStarRepos.has(repo.nameWithOwner)
+      ) {
+        return false;
+      }
+      seenStarRepos.add(repo.nameWithOwner);
+      return true;
+    })
+    .reduce((prev, curr) => prev + (curr.stargazerCount ?? 0), 0);
 
   stats.rank = calculateRank({
     all_commits: include_all_commits,
@@ -758,7 +784,7 @@ const fetchStats = async (
     prs: stats.totalPRs,
     reviews: stats.totalReviews,
     issues: stats.totalIssues,
-    repos: user.repositories.totalCount,
+    repos: user.repositories.totalCount + orgRepoCount,
     stars: stats.totalStars,
     followers: user.followers.totalCount,
   });
